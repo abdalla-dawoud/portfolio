@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>عبد الله داود | Abdalla Dawoud — AI & Software Engineer</title>
+<meta name="description" content="Live demos by Abdalla Dawoud: Arabic AI chatbot, prayer-times web app, and automation scripts.">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", Tahoma, "Noto Kufi Arabic", "Cairo", sans-serif;
+    background: radial-gradient(1000px 500px at 75% -10%, rgba(45,212,191,.10), transparent), #0d1321;
+    color: #e9edf5;
+    min-height: 100vh;
+    display: flex; justify-content: center;
+    padding: 40px 16px;
+  }
+  main { width: 100%; max-width: 760px; }
+  header { text-align: center; margin-bottom: 36px; }
+  h1 { font-size: 2rem; }
+  .sub { color: #93a0bb; margin-top: 8px; line-height: 1.8; }
+  .grid { display: grid; gap: 16px; }
+  .card {
+    display: block; text-decoration: none; color: inherit;
+    background: #151d31; border: 1px solid #263450; border-radius: 18px;
+    padding: 22px; transition: transform .18s ease, border-color .18s ease;
+  }
+  .card:hover { transform: translateY(-3px); border-color: #2dd4bf; }
+  .card h2 { font-size: 1.2rem; display: flex; align-items: center; gap: 10px; }
+  .card p { color: #93a0bb; margin-top: 8px; font-size: .92rem; line-height: 1.7; }
+  .tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
+  .tag { font-size: .72rem; color: #2dd4bf; border: 1px solid #2dd4bf55; border-radius: 999px; padding: 3px 10px; }
+  footer { text-align: center; color: #5f6b85; font-size: .8rem; margin-top: 36px; line-height: 2; }
+  footer a { color: #0ea5e9; text-decoration: none; }
+  .en { direction: ltr; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>عبد الله داود</h1>
+    <p class="sub">مهندس حاسبات وذكاء اصطناعي — Computer &amp; AI Engineer<br>
+    مشاريع حية تعمل في المتصفح، مفتوحة المصدر بالكامل</p>
+  </header>
+
+  <div class="grid">
+    <a class="card" href="chatbot.html">
+      <h2>&#128302; المساعد الذكي — Arabic AI Chatbot</h2>
+      <p>روبوت محادثة يفهم الفصحى والعامية المصرية والإنجليزية: تطبيع نصوص عربية، مطابقة نوايا، وتصحيح أخطاء إملائية. يعمل 100% داخل المتصفح بدون سيرفر.</p>
+      <div class="tags"><span class="tag">JavaScript</span><span class="tag">Arabic NLP</span><span class="tag">Client-side</span></div>
+    </a>
+
+    <a class="card" href="prayer-times.html">
+      <h2>&#128332; مواقيت الصلاة — Prayer Times App</h2>
+      <p>مواقيت الصلاة بالهيئة المصرية للمساحة، التاريخ الهجري، عدّاد للصلاة القادمة، اتجاه القبلة، وتقويم شهري — مع تحديد الموقع تلقائياً وعمل دون اتصال.</p>
+      <div class="tags"><span class="tag">REST API</span><span class="tag">Geolocation</span><span class="tag">Offline cache</span></div>
+    </a>
+
+    <a class="card" href="https://github.com/abdalla-dawoud/gig-watcher">
+      <h2>&#9889; Gig Watcher — Automation Script</h2>
+      <p class="en">Python CLI that watches remote-job feeds, filters by keywords, de-duplicates with SQLite, and publishes a daily digest via GitHub Actions. Zero dependencies.</p>
+      <div class="tags"><span class="tag">Python</span><span class="tag">Automation</span><span class="tag">GitHub Actions</span></div>
+    </a>
+  </div>
+
+  <footer>
+    <p>للتواصل والعمل الحر: <a href="mailto:abdullah.ibrahim.daw@gmail.com">abdullah.ibrahim.daw@gmail.com</a></p>
+    <p class="en">Built by Abdalla Dawoud — Alexandria, Egypt. Source code in this repository.</p>
+  </footer>
+</main>
+</body>
+</html>

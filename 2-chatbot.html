@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>المساعد الذكي | Arabic AI Chatbot</title>
+<meta name="description" content="روبوت محادثة عربي يعمل بالكامل في المتصفح — Arabic chatbot, 100% client-side NLP, no server needed.">
+<style>
+/* Smart Assistant chatbot — dark-first, RTL-ready, mobile-first */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #0f1420;
+  --panel: #171e2e;
+  --panel-2: #1f2940;
+  --text: #e8ecf4;
+  --muted: #8b94a9;
+  --accent: #2dd4bf;
+  --accent-2: #0ea5e9;
+  --user-bubble: linear-gradient(135deg, #0ea5e9, #6366f1);
+  --bot-bubble: #1f2940;
+  --border: #2a3550;
+}
+
+body.light {
+  --bg: #f3f5fa;
+  --panel: #ffffff;
+  --panel-2: #eef1f8;
+  --text: #1a2233;
+  --muted: #5b6478;
+  --bot-bubble: #eef1f8;
+  --border: #dde3ef;
+}
+
+body {
+  font-family: "Segoe UI", Tahoma, "Noto Kufi Arabic", "Cairo", sans-serif;
+  background: radial-gradient(1200px 600px at 70% -10%, rgba(45,212,191,.12), transparent), var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  padding: 16px;
+}
+
+.shell {
+  width: 100%;
+  max-width: 720px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: calc(100vh - 32px);
+  max-height: 900px;
+}
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 14px 18px;
+}
+
+.brand { display: flex; gap: 12px; align-items: center; }
+.logo { font-size: 30px; }
+.topbar h1 { font-size: 1.25rem; }
+.tagline { color: var(--muted); font-size: .8rem; }
+
+.controls { display: flex; gap: 8px; }
+.chip-btn {
+  background: var(--panel-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 7px 12px;
+  cursor: pointer;
+  font-size: .9rem;
+  transition: transform .15s ease;
+}
+.chip-btn:hover { transform: translateY(-1px); border-color: var(--accent); }
+
+.chat {
+  flex: 1;
+  overflow-y: auto;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  scroll-behavior: smooth;
+}
+
+.msg {
+  max-width: 82%;
+  padding: 10px 14px;
+  border-radius: 14px;
+  line-height: 1.7;
+  font-size: .95rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+  animation: pop .18s ease;
+}
+
+@keyframes pop { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+.msg.user {
+  align-self: flex-start;
+  background: var(--user-bubble);
+  color: #fff;
+  border-end-start-radius: 4px;
+}
+[dir="rtl"] .msg.user { align-self: flex-start; }
+
+.msg.bot {
+  align-self: flex-end;
+  background: var(--bot-bubble);
+  border: 1px solid var(--border);
+  border-end-end-radius: 4px;
+}
+
+.typing {
+  align-self: flex-end;
+  display: flex;
+  gap: 5px;
+  padding: 4px 18px;
+}
+.typing[hidden] { display: none; }
+.typing span {
+  width: 8px; height: 8px;
+  background: var(--muted);
+  border-radius: 50%;
+  animation: bounce 1s infinite ease-in-out;
+}
+.typing span:nth-child(2) { animation-delay: .15s; }
+.typing span:nth-child(3) { animation-delay: .3s; }
+@keyframes bounce { 0%, 60%, 100% { transform: none; opacity: .4; } 30% { transform: translateY(-5px); opacity: 1; } }
+
+.suggestions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-height: 4px;
+}
+.sugg {
+  background: transparent;
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: .82rem;
+  cursor: pointer;
+  transition: background .15s ease;
+}
+.sugg:hover { background: rgba(45,212,191,.12); }
+
+.composer {
+  display: flex;
+  gap: 10px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 10px;
+}
+.composer input {
+  flex: 1;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text);
+  padding: 12px 14px;
+  font-size: 1rem;
+  font-family: inherit;
+}
+.composer input:focus { outline: 2px solid var(--accent); }
+.composer button {
+  background: var(--user-bubble);
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  padding: 0 20px;
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+[dir="rtl"] .composer button { transform: scaleX(-1); }
+
+.foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  font-size: .75rem;
+  padding: 0 6px;
+}
+.link-btn {
+  background: none;
+  border: none;
+  color: var(--accent-2);
+  cursor: pointer;
+  font-size: .75rem;
+  font-family: inherit;
+  white-space: nowrap;
+}
+
+@media (max-width: 560px) {
+  body { padding: 8px; }
+  .shell { height: calc(100vh - 16px); }
+  .topbar h1 { font-size: 1.05rem; }
+  .tagline { font-size: .7rem; }
+  .msg { max-width: 92%; }
+}
+
+</style>
+</head>
+<body>
+<main class="shell">
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">&#128302;</span>
+      <div>
+        <h1 id="title">المساعد الذكي</h1>
+        <p class="tagline" id="tagline">روبوت محادثة عربي — يعمل بالكامل داخل متصفحك</p>
+      </div>
+    </div>
+    <div class="controls">
+      <button id="langToggle" class="chip-btn" type="button" aria-label="Switch language">EN</button>
+      <button id="themeToggle" class="chip-btn" type="button" aria-label="Toggle theme">&#9790;</button>
+    </div>
+  </header>
+
+  <section id="chat" class="chat" aria-live="polite"></section>
+
+  <div id="typing" class="typing" hidden>
+    <span></span><span></span><span></span>
+  </div>
+
+  <div id="suggestions" class="suggestions"></div>
+
+  <form id="composer" class="composer" autocomplete="off">
+    <input id="input" type="text" placeholder="اكتب رسالتك هنا..." aria-label="Message" maxlength="500">
+    <button type="submit" aria-label="Send">&#9654;</button>
+  </form>
+
+  <footer class="foot">
+    <span id="footNote">مشروع تجريبي مفتوح المصدر — بدون سيرفر، بدون تتبع، بياناتك لا تغادر جهازك.</span>
+    <button id="clearBtn" class="link-btn" type="button">مسح المحادثة</button>
+  </footer>
+</main>
+
+<script>
+/* intents.js — knowledge base for the Arabic AI chatbot demo.
+ * Persona: a bilingual assistant a small business could embed on its
+ * site (answers about services, prices, hours, contact) plus small talk.
+ * Add an intent = add one object here. No engine changes needed. */
+
+const INTENTS = [
+  {
+    id: "greeting",
+    lang: "any",
+    patterns: [
+      "السلام عليكم", "اهلا", "اهلا وسهلا", "مرحبا", "هاي", "صباح الخير",
+      "مساء الخير", "ازيك", "عامل ايه", "hello", "hi", "hey", "good morning"
+    ],
+    responses: [
+      "أهلاً وسهلاً! أنا المساعد الذكي. أسألني عن خدماتنا، الأسعار، أو مواعيد العمل.",
+      "مرحباً! كيف أقدر أساعدك اليوم؟",
+      "Hello! Welcome. Ask me about our services, pricing, or working hours."
+    ],
+    suggestions: ["ما هي خدماتكم؟", "كام الأسعار؟", "مواعيد العمل"]
+  },
+  {
+    id: "how_are_you",
+    lang: "any",
+    patterns: ["كيف حالك", "كيفك", "اخبارك", "عامل ايه", "how are you", "how is it going"],
+    responses: [
+      "الحمد لله، تمام! وأنت كيف حالك؟ أقدر أساعدك في إيه؟",
+      "بخير والحمد لله! جاهز أجاوب على أسئلتك عن خدماتنا."
+    ],
+    suggestions: ["ما هي خدماتكم؟", "عايز أتواصل مع حد"]
+  },
+  {
+    id: "services",
+    lang: "any",
+    patterns: [
+      "خدمات", "خدمه", "بتقدموا ايه", "ماذا تقدمون", "شغلكم ايه", "what services",
+      "what do you offer", "services", "what can you do", "امكانياتك", "مميزات"
+    ],
+    responses: [
+      "نقدم: 1) تطوير مواقع وتطبيقات ويب، 2) روبوتات محادثة عربية وإنجليزية، 3) أتمتة الأعمال بالسكربتات، 4) تحليل بيانات وتقارير. تحب تفاصيل أكتر عن خدمة معينة؟",
+      "Our services: web development, Arabic/English chatbots, business automation scripts, and data analysis. Want details on one of them?"
+    ],
+    followup: [
+      "مثلاً في تطوير الويب بنبني مواقع سريعة متجاوبة مع الموبايل، وفي الأتمتة بنوفر ساعات شغل يدوي كل أسبوع. أي خدمة قريبة من احتياجك؟"
+    ],
+    suggestions: ["كام الأسعار؟", "عايز أطلب خدمة", "مواعيد العمل"]
+  },
+  {
+    id: "pricing",
+    lang: "any",
+    patterns: [
+      "سعر", "اسعار", "أسعار", "كام", "بكام", "تكلفه", "التكلفة", "فلوس",
+      "price", "pricing", "cost", "how much", "عروض"
+    ],
+    responses: [
+      "الأسعار حسب حجم المشروع: صفحة تعريفية تبدأ من 50$، شات بوت مخصص من 100$، سكربت أتمتة من 40$. التقدير النهائي بعد فهم احتياجك بدقة.",
+      "Prices depend on scope: a landing page starts at $50, a custom chatbot from $100, an automation script from $40. Final quote after we understand your needs."
+    ],
+    suggestions: ["عايز أطلب خدمة", "عايز أتواصل مع حد"]
+  },
+  {
+    id: "order",
+    lang: "any",
+    patterns: [
+      "اطلب", "اطلب خدمه", "عايز اطلب", "ابدا مشروع", "أريد خدمة", "اريد خدمه",
+      "order", "hire", "start a project", "i need a website", "عايز موقع", "عايز بوت"
+    ],
+    responses: [
+      "ممتاز! ابعتلي فكرة مشروعك في رسالة على الإيميل وسنرد عليك خلال 24 ساعة بخطة وسعر مبدئي. اكتب: اسمك، نوع المشروع، والموعد المطلوب.",
+      "Great! Send your project idea by email and we reply within 24 hours with a plan and an initial quote. Include: your name, project type, and deadline."
+    ],
+    suggestions: ["عايز أتواصل مع حد", "ما هي خدماتكم؟"]
+  },
+  {
+    id: "contact",
+    lang: "any",
+    patterns: [
+      "اتواصل", "تواصل", "ايميل", "إيميل", "بريد", "تليفون", "موبايل", "رقم",
+      "واتساب", "contact", "email", "phone", "reach you", "كلم حد", "اكلم حد", "حياه"
+    ],
+    responses: [
+      "تقدر تتواصل على الإيميل: abdullah.ibrahim.daw@gmail.com — بنرد عادة خلال يوم عمل واحد.",
+      "You can reach us by email: abdullah.ibrahim.daw@gmail.com — we usually reply within one business day."
+    ],
+    suggestions: ["مواعيد العمل", "ما هي خدماتكم؟"]
+  },
+  {
+    id: "hours",
+    lang: "any",
+    patterns: [
+      "مواعيد", "ميعاد", "ساعات العمل", "بتفتحوا امتي", "شغالين امتي",
+      "working hours", "opening hours", "when are you open", "schedule"
+    ],
+    responses: [
+      "مواعيد العمل: السبت إلى الخميس، من 10 صباحاً حتى 6 مساءً بتوقيت القاهرة. الطلبات عبر الإيميل متاحة 24 ساعة.",
+      "Working hours: Saturday to Thursday, 10 AM to 6 PM Cairo time. Email requests are open 24/7."
+    ],
+    suggestions: ["عايز أتواصل مع حد", "كام الأسعار؟"]
+  },
+  {
+    id: "location",
+    lang: "any",
+    patterns: ["فين", "مكانكم", "عنوان", "where are you", "location", "address", "مصر", "اسكندريه", "القاهره"],
+    responses: [
+      "نشتغل أونلاين بالكامل من مصر، ونخدم عملاء في أي مكان. كل التواصل عن بعد: إيميل واجتماعات فيديو.",
+      "We work fully online from Egypt and serve clients anywhere. All communication is remote: email and video calls."
+    ],
+    suggestions: ["عايز أتواصل مع حد"]
+  },
+  {
+    id: "who_are_you",
+    lang: "any",
+    patterns: [
+      "مين انت", "انت مين", "اسمك ايه", "عرفني بنفسك", "who are you",
+      "your name", "what are you", "انت روبوت", "انت بوت", "انت انسان"
+    ],
+    responses: [
+      "أنا مساعد ذكي مبني بتقنيات معالجة اللغة العربية: تطبيع النص، مطابقة الأنماط، وتصحيح الأخطاء الإملائية. أشتغل بالكامل داخل متصفحك بدون سيرفر — جرب تكتب بعامية أو بغلطة إملائية!",
+      "I am a smart assistant built with Arabic NLP techniques: text normalization, pattern matching, and typo-tolerant fuzzy search. I run entirely in your browser, no server needed."
+    ],
+    suggestions: ["ما هي خدماتكم؟", "ازيك"]
+  },
+  {
+    id: "tech",
+    lang: "any",
+    patterns: [
+      "تكنولوجيا", "تقنيه", "اتبرمجت ازاي", "لغه برمجه", "javascript", "بايثون",
+      "python", "كود", "سورس", "open source", "جيت هاب", "github", "برمجتك"
+    ],
+    responses: [
+      "المشروع مفتوح المصدر: HTML + CSS + JavaScript خالص بدون مكتبات، ومحرك النية (intent engine) مكتوب من الصفر ويدعم الفصحى والعامية المصرية. الكود كامل على GitHub.",
+      "The project is open source: vanilla HTML/CSS/JS with a hand-written intent engine that handles Modern Standard Arabic and Egyptian dialect. Full code on GitHub."
+    ],
+    suggestions: ["ما هي خدماتكم؟"]
+  },
+  {
+    id: "thanks",
+    lang: "any",
+    patterns: ["شكرا", "متشكر", "تسلم", "يعطيك العافيه", "thank", "thanks", "thx", "ممنون"],
+    responses: [
+      "العفو! في خدمتك دايماً. تحب أساعدك في حاجة تانية؟",
+      "You're welcome! Anything else I can help with?"
+    ],
+    suggestions: ["ما هي خدماتكم؟", "كام الأسعار؟"]
+  },
+  {
+    id: "bye",
+    lang: "any",
+    patterns: ["مع السلامه", "باي", "وداعا", "اشوفك", "bye", "goodbye", "see you", "يلا سلام"],
+    responses: [
+      "مع السلامة! يومك سعيد، ونراك قريباً.",
+      "Goodbye! Have a great day, see you soon."
+    ],
+    suggestions: []
+  },
+  {
+    id: "capabilities_demo",
+    lang: "any",
+    patterns: [
+      "جرب", "اختبار", "تجربه", "مثال", "وريني", "demo", "test", "example",
+      "بيفهم عاميه", "بيفهم مصري"
+    ],
+    responses: [
+      "جرب بنفسك: اكتب \"عايز اعرف الاسعار\" بغلطة مثل \"الاصعار\"، أو اسأل \"بتفتحو امتى\" بالعامية، أو اكتب سؤالك بالإنجليزية. المحرك يفهم التطبيع والأخطاء الإملائية البسيطة.",
+      "Try me: type with a small typo like \"الاصعار\" instead of \"الأسعار\", ask in Egyptian dialect, or switch to English. The engine handles normalization and minor typos."
+    ],
+    suggestions: ["الاصعار كام", "بتفتحو امتى", "what services do you offer"]
+  },
+  {
+    id: "fallback",
+    lang: "any",
+    patterns: [],
+    responses: [
+      "مش متأكد إني فهمت قصدك. تقدر تسألني عن: الخدمات، الأسعار، مواعيد العمل، أو طرق التواصل.",
+      "I'm not sure I understood. You can ask me about: services, pricing, working hours, or how to contact us.",
+      "سؤالك خارج نطاقي حالياً، لكن أقدر أساعدك في معلومات عن خدماتنا وأسعارنا. تحب تجرب؟"
+    ],
+    suggestions: ["ما هي خدماتكم؟", "كام الأسعار؟", "مواعيد العمل"]
+  }
+];
+
+if (typeof module !== "undefined" && module.exports) module.exports = INTENTS;
+
+</script>
+<script>
+/* =========================================================
+ * engine.js — Arabic NLP-lite intent engine
+ * Pure client-side. No server, no tracking, no API key.
+ *
+ * How it works:
+ *  1. normalizeArabic(): unifies alef/ya/taa-marbuta forms,
+ *     strips diacritics (tashkeel) and tatweel, so "أهلاً"
+ *     and "اهلا" match the same pattern.
+ *  2. scoreIntent(): exact substring match > token overlap >
+ *     fuzzy per-token match (Levenshtein <= 1) for typos.
+ *  3. Context memory: the engine remembers the last intent so
+ *     short follow-ups like "نعم" / "طيب و كمان؟" resolve
+ *     against the active topic instead of the fallback.
+ *
+ * Swap-in LLM: set LLM_ENDPOINT below (any OpenAI-compatible
+ * /chat/completions endpoint, e.g. a local Ollama server) and
+ * the engine falls back to it when no intent scores high
+ * enough. With no endpoint set, the built-in fallback answers.
+ * ========================================================= */
+
+const Engine = (() => {
+  "use strict";
+
+  // Optional: point to any OpenAI-compatible endpoint. Leave null for
+  // fully offline mode (this demo ships offline on purpose).
+  const LLM_ENDPOINT = null; // e.g. "http://localhost:11434/v1/chat/completions"
+  const LLM_MODEL = "qwen2.5:3b";
+
+  const AR_DIACRITICS = /[ؐ-ًؚ-ٰٟۖ-ۭ]/g;
+  const TATWEEL = /ـ/g;
+
+  function normalizeArabic(text) {
+    return String(text || "")
+      .replace(AR_DIACRITICS, "")
+      .replace(TATWEEL, "")
+      .replace(/[أإآٱ]/g, "ا")
+      .replace(/ى/g, "ي")
+      .replace(/ؤ/g, "و")
+      .replace(/ئ/g, "ي")
+      .replace(/ة/g, "ه")
+      .replace(/[^\u0600-\u06FFa-zA-Z0-9\s?]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .toLowerCase();
+  }
+
+  function tokenize(text) {
+    const n = normalizeArabic(text);
+    return n ? n.split(" ") : [];
+  }
+
+  function levenshtein(a, b) {
+    if (a === b) return 0;
+    const m = a.length, n = b.length;
+    if (!m) return n;
+    if (!n) return m;
+    let prev = new Array(n + 1);
+    for (let j = 0; j <= n; j++) prev[j] = j;
+    for (let i = 1; i <= m; i++) {
+      let cur = [i];
+      for (let j = 1; j <= n; j++) {
+        const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+        cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost);
+      }
+      prev = cur;
+    }
+    return prev[n];
+  }
+
+  // "الأسعار" and "اسعار" are the same word: compare tokens with the
+  // definite article (ال) optionally stripped on both sides.
+  function stripAl(tok) {
+    return tok.length > 3 && tok.startsWith("ال") ? tok.slice(2) : tok;
+  }
+
+  function fuzzyTokenMatch(inputTokens, patternTokens) {
+    let hits = 0;
+    for (const pt of patternTokens) {
+      for (const it of inputTokens) {
+        if (it === pt || stripAl(it) === stripAl(pt)) { hits++; break; }
+        // allow one typo on words of 4+ letters
+        const a = stripAl(it), b = stripAl(pt);
+        if (a.length >= 4 && b.length >= 4 && levenshtein(a, b) <= 1) { hits += 0.8; break; }
+      }
+    }
+    return patternTokens.length ? hits / patternTokens.length : 0;
+  }
+
+  const hasArabic = s => /[؀-ۿ]/.test(s);
+
+  // Reply in the UI language when a matching-script variant exists.
+  function pickLang(arr, lang) {
+    if (!arr || !arr.length) return "";
+    const wantArabic = lang === "ar";
+    const matching = arr.filter(s => hasArabic(s) === wantArabic);
+    return pick(matching.length ? matching : arr);
+  }
+
+  function scoreIntent(inputNorm, inputTokens, intent) {
+    let best = 0;
+    for (const pattern of intent.patterns) {
+      const pNorm = normalizeArabic(pattern);
+      if (!pNorm) continue;
+      // 1) exact substring: strongest signal
+      if (inputNorm.includes(pNorm)) {
+        const coverage = pNorm.length / Math.max(inputNorm.length, 1);
+        best = Math.max(best, 0.75 + 0.25 * Math.min(coverage * 2, 1));
+        continue;
+      }
+      // 2) token overlap + fuzzy
+      const pTokens = pNorm.split(" ");
+      const score = fuzzyTokenMatch(inputTokens, pTokens);
+      best = Math.max(best, score * 0.74);
+    }
+    return best;
+  }
+
+  // --- context memory -------------------------------------------------
+  let context = { lastIntent: null, turns: 0 };
+
+  function pick(arr) {
+    return arr[Math.floor(Math.random() * arr.length)];
+  }
+
+  const CONFIRM_WORDS = ["نعم", "اه", "ايوه", "تمام", "ماشي", "yes", "ok", "okay", "اكيد"];
+  const MORE_WORDS = ["كمان", "تاني", "more", "again", "زياده"];
+
+  async function askLLM(userText, lang) {
+    if (!LLM_ENDPOINT) return null;
+    try {
+      const res = await fetch(LLM_ENDPOINT, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: LLM_MODEL,
+          messages: [
+            { role: "system", content: lang === "ar"
+              ? "أنت مساعد عربي ودود ومختصر. أجب بالعربية في سطرين كحد أقصى."
+              : "You are a friendly, concise assistant. Answer in at most two sentences." },
+            { role: "user", content: userText }
+          ],
+          max_tokens: 150
+        })
+      });
+      if (!res.ok) return null;
+      const data = await res.json();
+      return data.choices && data.choices[0] && data.choices[0].message
+        ? data.choices[0].message.content.trim()
+        : null;
+    } catch (_) {
+      return null; // offline demo keeps working without the endpoint
+    }
+  }
+
+  async function respond(rawText, lang) {
+    const inputNorm = normalizeArabic(rawText);
+    const inputTokens = tokenize(rawText);
+    if (!inputNorm) {
+      return { text: lang === "ar" ? "ممكن تكتب سؤالك؟" : "Could you type your question?", intent: null, suggestions: [] };
+    }
+
+    // context follow-ups: "yes" after a question, "more" for extra detail
+    if (context.lastIntent) {
+      const prev = INTENTS.find(i => i.id === context.lastIntent);
+      if (prev && prev.followup) {
+        if (CONFIRM_WORDS.some(w => inputNorm === normalizeArabic(w))) {
+          context.lastIntent = prev.id;
+          context.turns++;
+          return { text: pickLang(prev.followup, lang), intent: prev.id, suggestions: prev.suggestions || [] };
+        }
+        if (MORE_WORDS.some(w => inputNorm.includes(normalizeArabic(w)))) {
+          context.turns++;
+          return { text: pickLang(prev.followup, lang), intent: prev.id, suggestions: prev.suggestions || [] };
+        }
+      }
+    }
+
+    let best = { intent: null, score: 0 };
+    for (const intent of INTENTS) {
+      if (intent.lang && intent.lang !== lang && intent.lang !== "any") continue;
+      const s = scoreIntent(inputNorm, inputTokens, intent);
+      if (s > best.score) best = { intent, score: s };
+    }
+
+    if (best.intent && best.score >= 0.55) {
+      context.lastIntent = best.intent.id;
+      context.turns++;
+      return {
+        text: pickLang(best.intent.responses, lang),
+        intent: best.intent.id,
+        suggestions: best.intent.suggestions || [],
+        confidence: Math.round(best.score * 100)
+      };
+    }
+
+    // low confidence: try LLM if wired up, else honest fallback
+    const llm = await askLLM(rawText, lang);
+    if (llm) {
+      context.lastIntent = null;
+      context.turns++;
+      return { text: llm, intent: "llm", suggestions: [] };
+    }
+
+    const fb = INTENTS.find(i => i.id === "fallback");
+    context.lastIntent = null;
+    context.turns++;
+    return { text: pickLang(fb.responses, lang), intent: "fallback", suggestions: fb.suggestions || [] };
+  }
+
+  return { respond, normalizeArabic, tokenize, levenshtein };
+})();
+
+// Node smoke-test hook (browser ignores this)
+if (typeof module !== "undefined" && module.exports) module.exports = Engine;
+
+</script>
+<script>
+(() => {
+  "use strict";
+  let lang = "ar";
+
+  const STR = {
+    ar: {
+      title: "المساعد الذكي",
+      tagline: "روبوت محادثة عربي — يعمل بالكامل داخل متصفحك",
+      placeholder: "اكتب رسالتك هنا...",
+      foot: "مشروع تجريبي مفتوح المصدر — بدون سيرفر، بدون تتبع، بياناتك لا تغادر جهازك.",
+      clear: "مسح المحادثة",
+      welcome: "أهلاً بك! أنا مساعد ذكي يفهم العربية (فصحى وعامية) والإنجليزية. اسألني عن الخدمات أو الأسعار، أو جرّب تكتب بغلطة إملائية صغيرة.",
+      langBtn: "EN",
+      dir: "rtl"
+    },
+    en: {
+      title: "Smart Assistant",
+      tagline: "Arabic-first chatbot — runs 100% in your browser",
+      placeholder: "Type your message...",
+      foot: "Open-source demo — no server, no tracking, your messages never leave your device.",
+      clear: "Clear chat",
+      welcome: "Welcome! I understand Arabic (MSA and Egyptian dialect) and English. Ask about services or pricing, or try a small typo on purpose.",
+      langBtn: "ع",
+      dir: "ltr"
+    }
+  };
+
+  const chat = document.getElementById("chat");
+  const typing = document.getElementById("typing");
+  const suggestions = document.getElementById("suggestions");
+  const form = document.getElementById("composer");
+  const input = document.getElementById("input");
+
+  function scrollDown() { chat.scrollTop = chat.scrollHeight; }
+
+  function addBubble(text, who) {
+    const div = document.createElement("div");
+    div.className = "msg " + who;
+    div.textContent = text;
+    chat.appendChild(div);
+    scrollDown();
+    persist();
+  }
+
+  function renderSuggestions(list) {
+    suggestions.innerHTML = "";
+    (list || []).forEach(s => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "sugg";
+      b.textContent = s;
+      b.addEventListener("click", () => { input.value = s; form.requestSubmit(); });
+      suggestions.appendChild(b);
+    });
+  }
+
+  async function handleUser(text) {
+    addBubble(text, "user");
+    renderSuggestions([]);
+    typing.hidden = false;
+    scrollDown();
+    const started = Date.now();
+    const reply = await Engine.respond(text, lang);
+    // keep the typing indicator visible briefly so it feels natural
+    const wait = Math.max(0, 350 + Math.min(reply.text.length * 8, 900) - (Date.now() - started));
+    setTimeout(() => {
+      typing.hidden = true;
+      addBubble(reply.text, "bot");
+      renderSuggestions(reply.suggestions);
+    }, wait);
+  }
+
+  form.addEventListener("submit", e => {
+    e.preventDefault();
+    const text = input.value.trim();
+    if (!text) return;
+    input.value = "";
+    handleUser(text);
+  });
+
+  function applyLang() {
+    const s = STR[lang];
+    document.documentElement.lang = lang;
+    document.documentElement.dir = s.dir;
+    document.getElementById("title").textContent = s.title;
+    document.getElementById("tagline").textContent = s.tagline;
+    document.getElementById("footNote").textContent = s.foot;
+    document.getElementById("clearBtn").textContent = s.clear;
+    document.getElementById("langToggle").textContent = s.langBtn;
+    input.placeholder = s.placeholder;
+  }
+
+  document.getElementById("langToggle").addEventListener("click", () => {
+    lang = lang === "ar" ? "en" : "ar";
+    localStorage.setItem("chatbot-lang", lang);
+    applyLang();
+  });
+
+  document.getElementById("themeToggle").addEventListener("click", () => {
+    const dark = document.body.classList.toggle("light");
+    localStorage.setItem("chatbot-theme", dark ? "light" : "dark");
+  });
+
+  document.getElementById("clearBtn").addEventListener("click", () => {
+    chat.innerHTML = "";
+    localStorage.removeItem("chatbot-history");
+    addBubble(STR[lang].welcome, "bot");
+  });
+
+  function persist() {
+    try {
+      const msgs = [...chat.querySelectorAll(".msg")].slice(-40).map(m => [m.textContent, m.classList.contains("user") ? "user" : "bot"]);
+      localStorage.setItem("chatbot-history", JSON.stringify(msgs));
+    } catch (_) {}
+  }
+
+  (function init() {
+    lang = localStorage.getItem("chatbot-lang") || "ar";
+    if (localStorage.getItem("chatbot-theme") === "light") document.body.classList.add("light");
+    applyLang();
+    let history = [];
+    try { history = JSON.parse(localStorage.getItem("chatbot-history") || "[]"); } catch (_) {}
+    if (history.length) {
+      history.forEach(([t, w]) => {
+        const div = document.createElement("div");
+        div.className = "msg " + w;
+        div.textContent = t;
+        chat.appendChild(div);
+      });
+      scrollDown();
+    } else {
+      addBubble(STR[lang].welcome, "bot");
+      renderSuggestions(lang === "ar"
+        ? ["ما هي خدماتكم؟", "كام الأسعار؟", "عايز أطلب خدمة"]
+        : ["What services do you offer?", "How much does it cost?", "I want to order"]);
+    }
+  })();
+})();
+</script>
+</body>
+</html>
