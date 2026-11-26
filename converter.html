@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>محوّل العملات — Currency Converter</title>
+<style>
+  :root { --bg:#0b1220; --card:#121c30; --border:#1f2c45; --text:#e6ecf7; --muted:#93a0bb; --accent:#2dd4bf; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', Tahoma, system-ui, sans-serif; min-height: 100vh; }
+  main { max-width: 620px; margin: 0 auto; padding: 28px 16px 40px; }
+  header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 22px; }
+  h1 { font-size: 1.5rem; }
+  .sub { color: var(--muted); font-size: .85rem; margin-top: 4px; }
+  .btn { background: var(--card); border: 1px solid var(--border); color: var(--text); border-radius: 10px; padding: 8px 14px; cursor: pointer; font-size: .9rem; }
+  .btn:hover { border-color: var(--accent); }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 20px; margin-bottom: 16px; }
+  label { display: block; color: var(--muted); font-size: .85rem; margin-bottom: 6px; }
+  input, select { width: 100%; background: #0d1626; border: 1px solid var(--border); color: var(--text); border-radius: 10px; padding: 12px; font-size: 1rem; }
+  input:focus, select:focus { outline: none; border-color: var(--accent); }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+  .swap-wrap { text-align: center; margin: 4px 0 14px; }
+  #swap { font-size: 1.2rem; padding: 6px 18px; }
+  .result { text-align: center; padding: 22px; }
+  .result .amount { font-size: 2rem; font-weight: 700; color: var(--accent); direction: ltr; }
+  .result .rate { color: var(--muted); font-size: .9rem; margin-top: 8px; direction: ltr; }
+  .status { color: var(--muted); font-size: .8rem; text-align: center; margin-top: 12px; }
+  .status.stale { color: #fbbf24; }
+  footer { color: var(--muted); font-size: .78rem; text-align: center; margin-top: 18px; line-height: 1.8; }
+  footer a { color: #7cc7ff; text-decoration: none; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1 id="t-title">محوّل العملات</h1>
+      <p class="sub" id="t-sub">أسعار صرف حية لأكثر من 160 عملة</p>
+    </div>
+    <button class="btn" id="lang">EN</button>
+  </header>
+
+  <div class="card">
+    <div class="row">
+      <div>
+        <label id="t-amount">المبلغ</label>
+        <input type="number" id="amount" value="100" min="0" step="any">
+      </div>
+      <div>
+        <label id="t-from">من</label>
+        <select id="from"></select>
+      </div>
+    </div>
+    <div class="swap-wrap"><button class="btn" id="swap">↓↑</button></div>
+    <div class="row" style="grid-template-columns:1fr;">
+      <div>
+        <label id="t-to">إلى</label>
+        <select id="to"></select>
+      </div>
+    </div>
+  </div>
+
+  <div class="card result">
+    <div class="amount" id="result">—</div>
+    <div class="rate" id="rate"></div>
+  </div>
+
+  <p class="status" id="status"></p>
+
+  <footer>
+    <span id="t-source">البيانات: open.er-api.com (تحديث يومي، 166 عملة). تعمل دون اتصال من آخر أسعار محفوظة.</span><br>
+    <a href="index.html">← Portfolio</a>
+  </footer>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const i18n = {
+  ar: { title:'محوّل العملات', sub:'أسعار صرف حية لأكثر من 160 عملة', amount:'المبلغ', from:'من', to:'إلى',
+        source:'البيانات: open.er-api.com (تحديث يومي، 166 عملة). تعمل دون اتصال من آخر أسعار محفوظة.',
+        loading:'جاري تحميل الأسعار...', live:'أسعار محدّثة — تاريخ', cached:'وضع عدم الاتصال — أسعار محفوظة بتاريخ', err:'تعذر تحميل الأسعار' },
+  en: { title:'Currency Converter', sub:'Live exchange rates, 160+ currencies', amount:'Amount', from:'From', to:'To',
+        source:'Data: open.er-api.com (updated daily, 166 currencies). Works offline from the last saved rates.',
+        loading:'Loading rates...', live:'Live rates — dated', cached:'Offline — saved rates from', err:'Could not load rates' }
+};
+let lang = localStorage.getItem('fx_lang') || 'ar';
+let rates = null, rateDate = null;
+
+function applyLang() {
+  const t = i18n[lang];
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  $('t-title').textContent = t.title; $('t-sub').textContent = t.sub;
+  $('t-amount').textContent = t.amount; $('t-from').textContent = t.from;
+  $('t-to').textContent = t.to; $('t-source').textContent = t.source;
+  $('lang').textContent = lang === 'ar' ? 'EN' : 'عربي';
+}
+
+function fillSelects(codes) {
+  for (const sel of [$('from'), $('to')]) {
+    sel.innerHTML = codes.map(c => `<option value="${c}">${c}</option>`).join('');
+  }
+  $('from').value = codes.includes('EGP') ? 'EGP' : codes[0];
+  $('to').value = codes.includes('USD') ? 'USD' : codes[1] || codes[0];
+}
+
+function convert() {
+  if (!rates) return;
+  const amt = parseFloat($('amount').value) || 0;
+  const f = $('from').value, t = $('to').value;
+  const perUsd = { USD: 1, ...rates };
+  const r = perUsd[t] / perUsd[f];
+  $('result').textContent = (amt * r).toLocaleString(undefined, { maximumFractionDigits: 2 }) + ' ' + t;
+  $('rate').textContent = `1 ${f} = ${r.toLocaleString(undefined, { maximumFractionDigits: 4 })} ${t}`;
+}
+
+function showStatus(kind) {
+  const t = i18n[lang], el = $('status');
+  el.classList.toggle('stale', kind === 'cached');
+  el.textContent = kind === 'live' ? `${t.live} ${rateDate}` : kind === 'cached' ? `${t.cached} ${rateDate}` : kind;
+}
+
+async function load() {
+  showStatus(i18n[lang].loading);
+  try {
+    const res = await fetch('https://open.er-api.com/v6/latest/USD');
+    if (!res.ok) throw new Error('http ' + res.status);
+    const data = await res.json();
+    if (data.result !== 'success') throw new Error('api');
+    rates = data.rates; rateDate = (data.time_last_update_utc || '').slice(0, 16);
+    localStorage.setItem('fx_cache', JSON.stringify({ rates, rateDate }));
+    fillSelects(['USD', ...Object.keys(rates)]);
+    $('from').value = 'EGP'; $('to').value = 'USD';
+    showStatus('live');
+  } catch (e) {
+    const cache = localStorage.getItem('fx_cache');
+    if (cache) {
+      ({ rates, rateDate } = JSON.parse(cache));
+      if (!$('from').options.length) { fillSelects(['USD', ...Object.keys(rates)]); $('from').value = 'EGP'; $('to').value = 'USD'; }
+      showStatus('cached');
+    } else {
+      showStatus(i18n[lang].err);
+    }
+  }
+  convert();
+}
+
+$('lang').onclick = () => { lang = lang === 'ar' ? 'en' : 'ar'; localStorage.setItem('fx_lang', lang); applyLang(); convert(); if (rateDate) showStatus($('status').classList.contains('stale') ? 'cached' : 'live'); };
+$('swap').onclick = () => { const f = $('from').value; $('from').value = $('to').value; $('to').value = f; convert(); };
+for (const el of ['amount', 'from', 'to']) $(el).addEventListener('input', convert);
+
+const boot = localStorage.getItem('fx_cache');
+if (boot) { const c = JSON.parse(boot); rates = c.rates; rateDate = c.rateDate; fillSelects(['USD', ...Object.keys(rates)]); $('from').value='EGP'; $('to').value='USD'; }
+applyLang();
+load();
+</script>
+</body>
+</html>
